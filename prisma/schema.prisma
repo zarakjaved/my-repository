@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  notes        Note[]
+  tasks        Task[]
+  deals        Deal[]   @relation("DealOwner")
+}
+
+model Company {
+  id         String    @id @default(cuid())
+  name       String
+  website    String?
+  industry   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  contacts   Contact[]
+  deals      Deal[]
+
+  @@unique([name])
+}
+
+model Contact {
+  id         String    @id @default(cuid())
+  firstName  String
+  lastName   String
+  email      String?   @unique
+  phone      String?
+  title      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  companyId  String?
+  company    Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  notes      Note[]
+  tasks      Task[]
+}
+
+model Deal {
+  id            String    @id @default(cuid())
+  name          String
+  stage         DealStage @default(LEAD)
+  valueCents    Int       @default(0)
+  expectedClose DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  ownerId       String
+  owner         User      @relation("DealOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  companyId     String?
+  company       Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  tasks         Task[]
+  notes         Note[]
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  dueAt       DateTime?
+  status      TaskStatus @default(TODO)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  ownerId     String
+  owner       User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  contactId   String?
+  contact     Contact?   @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  dealId      String?
+  deal        Deal?      @relation(fields: [dealId], references: [id], onDelete: SetNull)
+}
+
+model Note {
+  id          String    @id @default(cuid())
+  body        String
+  createdAt   DateTime  @default(now())
+
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  contactId   String?
+  contact     Contact?   @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  dealId      String?
+  deal        Deal?      @relation(fields: [dealId], references: [id], onDelete: SetNull)
+}
+
+enum DealStage {
+  LEAD
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
